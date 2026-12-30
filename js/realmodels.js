@@ -1,4 +1,4 @@
-// Real 3D cars - v13
+// Real 3D cars - v14
 (function () {
   var URL = "https://cdn.jsdelivr.net/gh/mrdoob/three.js@r128/examples/models/gltf/ferrari.glb";
   var scenes = [], model = null, loading = false, frame = 0, renders = 0, busy = false;
@@ -104,21 +104,23 @@
 
   function findCars(scene) {
     if (!model || !scene || !modelSize) return;
-    var cands = [];
+    var cands = [], seen = {};
     scene.traverse(function (o) {
       if (o === scene || o.userData.real) return;
       var meshes = 0;
       o.traverse(function (c) { if (c.isMesh) meshes++; });
-      if (meshes < 4 || meshes > 40) return;
+      if (meshes < 2 || meshes > 40) return;
       var box = new THREE.Box3().setFromObject(o);
       var s = new THREE.Vector3(); box.getSize(s);
       var hi = Math.max(s.x, s.z), lo = Math.min(s.x, s.z);
-      if (hi < 3.6 || hi > 6 || lo < 1.4 || lo > 2.4) return;
-      if (hi / lo < 1.7) return;
-      if (s.y < 0.9 || s.y > 1.9 || box.min.y < -0.6 || box.min.y > 1.2) return;
-      cands.push({ o: o, meshes: meshes, hi: hi, minY: box.min.y,
-        desc: meshes + "m " + s.x.toFixed(1) + "x" + s.y.toFixed(1) + "x" + s.z.toFixed(1) });
+      if (hi < 2.6 || hi > 6 || lo < 1.2 || lo > 2.6) return;
+      if (hi / lo < 1.45) return;
+      if (s.y < 0.7 || s.y > 2.1 || box.min.y < -0.6 || box.min.y > 1.2) return;
+      var desc = meshes + "m " + s.x.toFixed(1) + "x" + s.y.toFixed(1) + "x" + s.z.toFixed(1);
+      if (!seen[desc]) { seen[desc] = 1; }
+      cands.push({ o: o, meshes: meshes, hi: hi, minY: box.min.y, desc: desc });
     });
+    info = Object.keys(seen).slice(0, 4).join(" | ");
     cands.sort(function (a, b) { return b.meshes - a.meshes; });
     cands.forEach(function (c) {
       var dup = pairs.some(function (p) { return isAncestor(p.target, c.o) || isAncestor(c.o, p.target); });
@@ -138,7 +140,6 @@
       clone.scale.set(sc, sc, sc);
       scene.add(clone);
       pairs.push({ target: c.o, clone: clone, yOff: c.minY - modelMinY * sc });
-      info = c.desc;
     });
   }
 
@@ -153,9 +154,7 @@
         pairs[0].clone.position.x.toFixed(0) + "," +
         pairs[0].clone.position.y.toFixed(1) + "," +
         pairs[0].clone.position.z.toFixed(0) : "-";
-      var ms = modelSize ?
-        modelSize.x.toFixed(1) + "x" + modelSize.y.toFixed(1) + "x" + modelSize.z.toFixed(1) : "-";
-      setTag("v13 cars " + pairs.length + " " + info + " model " + ms + " pos " + pos + " r" + renders + " " + err);
+      setTag("v14 cars " + pairs.length + " " + info + " pos " + pos + " r" + renders + " " + err);
     }
   }
   hook();
