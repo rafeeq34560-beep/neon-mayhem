@@ -1,12 +1,8 @@
-// Real 3D cars - v6
+// Real 3D cars - v7
 (function () {
-  var URLS = [
-    "https://threejs.org/examples/models/gltf/ferrari.glb",
-    "https://cdn.jsdelivr.net/gh/mrdoob/three.js@r128/examples/models/gltf/ferrari.glb",
-    "https://raw.githubusercontent.com/mrdoob/three.js/r128/examples/models/gltf/ferrari.glb"
-  ];
-  var scenes = [], model = null, loading = false, frame = 0, urlIdx = 0;
-  var pairs = [], tag = null, err = "";
+  var URL = "https://cdn.jsdelivr.net/gh/mrdoob/three.js@r128/examples/models/gltf/ferrari.glb";
+  var scenes = [], model = null, loading = false, frame = 0;
+  var pairs = [], tag = null, err = "", dracoReady = false, dracoTried = false;
 
   function setTag(t) {
     if (!tag) {
@@ -28,15 +24,31 @@
     loop();
   }
 
+  function loadDraco() {
+    if (dracoTried) return;
+    dracoTried = true;
+    var s = document.createElement("script");
+    s.src = "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js";
+    s.onload = function () { dracoReady = true; };
+    s.onerror = function () { err = "draco script FAIL"; };
+    document.head.appendChild(s);
+  }
+
   function loadCar() {
-    if (loading || model || !THREE.GLTFLoader || urlIdx >= URLS.length) return;
+    if (loading || model || !THREE.GLTFLoader) return;
+    loadDraco();
+    if (!dracoReady || !THREE.DRACOLoader) return;
     loading = true;
-    new THREE.GLTFLoader().load(URLS[urlIdx], function (g) {
+    var draco = new THREE.DRACOLoader();
+    draco.setDecoderPath("https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/gltf/");
+    var loader = new THREE.GLTFLoader();
+    loader.setDRACOLoader(draco);
+    loader.load(URL, function (g) {
       model = g.scene;
       model.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     }, undefined, function (e) {
-      err = "FAIL" + urlIdx + ": " + ((e && e.message) || e || "?");
-      urlIdx++; loading = false;
+      err = "FAIL: " + ((e && e.message) || e || "?");
+      loading = false;
     });
   }
 
@@ -89,7 +101,7 @@
     var b = biggestScene();
     if (frame % 60 === 0) {
       findCars(b.scene);
-      setTag("RealCars r" + THREE.REVISION + ": meshes " + b.meshes +
+      setTag("RealCars: meshes " + b.meshes +
         ", model " + (model ? "OK" : "loading") + ", cars " + pairs.length + " " + err);
     }
     var q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
