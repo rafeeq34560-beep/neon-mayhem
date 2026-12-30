@@ -1,4 +1,4 @@
-// Real 3D cars - v12
+// Real 3D cars - v13
 (function () {
   var URL = "https://cdn.jsdelivr.net/gh/mrdoob/three.js@r128/examples/models/gltf/ferrari.glb";
   var scenes = [], model = null, loading = false, frame = 0, renders = 0, busy = false;
@@ -113,8 +113,9 @@
       var box = new THREE.Box3().setFromObject(o);
       var s = new THREE.Vector3(); box.getSize(s);
       var hi = Math.max(s.x, s.z), lo = Math.min(s.x, s.z);
-      if (hi < 3 || hi > 7 || lo < 1.2 || lo > 3.2) return;
-      if (s.y < 0.7 || s.y > 2.3 || box.min.y < -0.6 || box.min.y > 1.2) return;
+      if (hi < 3.6 || hi > 6 || lo < 1.4 || lo > 2.4) return;
+      if (hi / lo < 1.7) return;
+      if (s.y < 0.9 || s.y > 1.9 || box.min.y < -0.6 || box.min.y > 1.2) return;
       cands.push({ o: o, meshes: meshes, hi: hi, minY: box.min.y,
         desc: meshes + "m " + s.x.toFixed(1) + "x" + s.y.toFixed(1) + "x" + s.z.toFixed(1) });
     });
@@ -125,6 +126,13 @@
       var clone = model.clone(true);
       clone.userData.real = true;
       clone.traverse(function (x) { x.userData.real = true; x.frustumCulled = false; });
+      var cube = new THREE.Mesh(
+        new THREE.BoxGeometry(1, 3, 1),
+        new THREE.MeshBasicMaterial({ color: 0xff0000 })
+      );
+      cube.position.y = 3;
+      cube.userData.real = true;
+      clone.add(cube);
       var modelHi = Math.max(modelSize.x, modelSize.z);
       var sc = c.hi / modelHi;
       clone.scale.set(sc, sc, sc);
@@ -145,7 +153,9 @@
         pairs[0].clone.position.x.toFixed(0) + "," +
         pairs[0].clone.position.y.toFixed(1) + "," +
         pairs[0].clone.position.z.toFixed(0) : "-";
-      setTag("v12 cars " + pairs.length + " " + info + " pos " + pos + " r" + renders + " " + err);
+      var ms = modelSize ?
+        modelSize.x.toFixed(1) + "x" + modelSize.y.toFixed(1) + "x" + modelSize.z.toFixed(1) : "-";
+      setTag("v13 cars " + pairs.length + " " + info + " model " + ms + " pos " + pos + " r" + renders + " " + err);
     }
   }
   hook();
