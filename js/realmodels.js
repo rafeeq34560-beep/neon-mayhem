@@ -1,7 +1,7 @@
-// Real 3D cars - v11
+// Real 3D cars - v12
 (function () {
   var URL = "https://cdn.jsdelivr.net/gh/mrdoob/three.js@r128/examples/models/gltf/ferrari.glb";
-  var scenes = [], model = null, loading = false, frame = 0, renders = 0;
+  var scenes = [], model = null, loading = false, frame = 0, renders = 0, busy = false;
   var pairs = [], tag = null, err = "", dracoReady = false, dracoTried = false;
   var modelSize = null, modelMinY = 0, info = "";
 
@@ -16,6 +16,8 @@
   }
 
   function syncPairs() {
+    if (busy || !pairs.length) return;
+    busy = true;
     renders++;
     var q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
     pairs.forEach(function (p) {
@@ -26,6 +28,7 @@
       p.clone.visible = true;
       p.target.traverse(function (x) { if (x.isMesh) x.visible = false; });
     });
+    busy = false;
   }
 
   function hook() {
@@ -35,13 +38,11 @@
       if (scenes.indexOf(this) < 0) scenes.push(this);
       return oldAdd.apply(this, arguments);
     };
-    if (THREE.WebGLRenderer) {
-      var oldRender = THREE.WebGLRenderer.prototype.render;
-      THREE.WebGLRenderer.prototype.render = function () {
-        syncPairs();
-        return oldRender.apply(this, arguments);
-      };
-    }
+    var oldUpdate = THREE.Scene.prototype.updateMatrixWorld;
+    THREE.Scene.prototype.updateMatrixWorld = function () {
+      syncPairs();
+      return oldUpdate.apply(this, arguments);
+    };
     loop();
   }
 
@@ -144,7 +145,7 @@
         pairs[0].clone.position.x.toFixed(0) + "," +
         pairs[0].clone.position.y.toFixed(1) + "," +
         pairs[0].clone.position.z.toFixed(0) : "-";
-      setTag("v11 cars " + pairs.length + " " + info + " pos " + pos + " r" + renders + " " + err);
+      setTag("v12 cars " + pairs.length + " " + info + " pos " + pos + " r" + renders + " " + err);
     }
   }
   hook();
