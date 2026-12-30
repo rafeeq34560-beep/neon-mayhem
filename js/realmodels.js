@@ -1,8 +1,9 @@
-// Real 3D cars - v7
+// Real 3D cars - v8
 (function () {
   var URL = "https://cdn.jsdelivr.net/gh/mrdoob/three.js@r128/examples/models/gltf/ferrari.glb";
   var scenes = [], model = null, loading = false, frame = 0;
   var pairs = [], tag = null, err = "", dracoReady = false, dracoTried = false;
+  var modelSize = null, modelMinY = 0;
 
   function setTag(t) {
     if (!tag) {
@@ -45,7 +46,15 @@
     loader.setDRACOLoader(draco);
     loader.load(URL, function (g) {
       model = g.scene;
-      model.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      model.traverse(function (o) {
+        if (o.isMesh) {
+          o.castShadow = true; o.receiveShadow = true;
+          if (o.material) { o.material.metalness = 0.1; o.material.roughness = 0.5; }
+        }
+      });
+      var box = new THREE.Box3().setFromObject(model);
+      modelSize = new THREE.Vector3(); box.getSize(modelSize);
+      modelMinY = box.min.y;
     }, undefined, function (e) {
       err = "FAIL: " + ((e && e.message) || e || "?");
       loading = false;
@@ -68,7 +77,7 @@
   }
 
   function findCars(scene) {
-    if (!model || !scene) return;
+    if (!model || !scene || !modelSize) return;
     var cands = [];
     scene.traverse(function (o) {
       if (o === scene || o.userData.real) return;
@@ -80,7 +89,7 @@
       var hi = Math.max(s.x, s.z), lo = Math.min(s.x, s.z);
       if (hi < 3 || hi > 7 || lo < 1.2 || lo > 3.2) return;
       if (s.y < 0.7 || s.y > 2.3 || box.min.y < -0.6 || box.min.y > 1.2) return;
-      cands.push({ o: o, meshes: meshes });
+      cands.push({ o: o, meshes: meshes, hi: hi, minY: box.min.y });
     });
     cands.sort(function (a, b) { return b.meshes - a.meshes; });
     cands.forEach(function (c) {
@@ -89,8 +98,11 @@
       var clone = model.clone(true);
       clone.userData.real = true;
       clone.traverse(function (x) { x.userData.real = true; });
+      var modelHi = Math.max(modelSize.x, modelSize.z);
+      var sc = c.hi / modelHi;
+      clone.scale.set(sc, sc, sc);
       scene.add(clone);
-      pairs.push({ target: c.o, clone: clone });
+      pairs.push({ target: c.o, clone: clone, yOff: c.minY - modelMinY * sc });
     });
   }
 
@@ -101,12 +113,14 @@
     var b = biggestScene();
     if (frame % 60 === 0) {
       findCars(b.scene);
-      setTag("RealCars: meshes " + b.meshes +
-        ", model " + (model ? "OK" : "loading") + ", cars " + pairs.length + " " + err);
+      setTag("RealCars: model " + (modelSize ?
+        modelSize.x.toFixed(1) + "x" + modelSize.y.toFixed(1) + "x" + modelSize.z.toFixed(1) : "loading") +
+        ", cars " + pairs.length + " " + err);
     }
     var q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
     pairs.forEach(function (p) {
       p.target.getWorldPosition(p.clone.position);
+      p.clone.position.y = p.yOff;
       p.target.getWorldQuaternion(p.clone.quaternion);
       p.clone.quaternion.multiply(q);
       p.target.visible = false;
