@@ -1,7 +1,7 @@
-// Real 3D cars - v10
+// Real 3D cars - v11
 (function () {
   var URL = "https://cdn.jsdelivr.net/gh/mrdoob/three.js@r128/examples/models/gltf/ferrari.glb";
-  var scenes = [], model = null, loading = false, frame = 0;
+  var scenes = [], model = null, loading = false, frame = 0, renders = 0;
   var pairs = [], tag = null, err = "", dracoReady = false, dracoTried = false;
   var modelSize = null, modelMinY = 0, info = "";
 
@@ -16,6 +16,7 @@
   }
 
   function syncPairs() {
+    renders++;
     var q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
     pairs.forEach(function (p) {
       p.target.getWorldPosition(p.clone.position);
@@ -72,7 +73,7 @@
           if (o.material) {
             o.material = o.material.clone();
             o.material.metalness = 0.1; o.material.roughness = 0.5;
-            if (o.material.emissive) o.material.emissive.setHex(0x441111);
+            if (o.material.emissive) o.material.emissive.setHex(0x661111);
           }
         }
       });
@@ -139,7 +140,11 @@
     var b = biggestScene();
     if (frame % 60 === 0) {
       findCars(b.scene);
-      setTag("RealCars v10: cars " + pairs.length + " last " + info + " " + err);
+      var pos = pairs.length ?
+        pairs[0].clone.position.x.toFixed(0) + "," +
+        pairs[0].clone.position.y.toFixed(1) + "," +
+        pairs[0].clone.position.z.toFixed(0) : "-";
+      setTag("v11 cars " + pairs.length + " " + info + " pos " + pos + " r" + renders + " " + err);
     }
   }
   hook();
