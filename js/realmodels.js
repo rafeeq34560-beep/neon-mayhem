@@ -1,12 +1,19 @@
-// Real 3D cars - v3
+// Real 3D cars - v4
 (function () {
   var URL = "https://raw.githubusercontent.com/mrdoob/three.js/r128/examples/models/gltf/ferrari.glb";
   var myScene = null, model = null, loading = false, frame = 0;
-  var pairs = [];
-  var tag = document.createElement("div");
-  tag.style.cssText = "position:fixed;top:8px;left:50%;transform:translateX(-50%);background:#000a;color:#0f0;padding:4px 10px;z-index:9999;font:12px monospace;border-radius:8px";
-  tag.textContent = "RealCars: waiting";
-  document.body.appendChild(tag);
+  var pairs = [], tag = null;
+
+  function setTag(t) {
+    if (!tag) {
+      if (!document.body) return;
+      tag = document.createElement("div");
+      tag.style.cssText = "position:fixed;top:8px;left:50%;transform:translateX(-50%);background:#000a;color:#0f0;padding:4px 10px;z-index:9999;font:12px monospace;border-radius:8px";
+      document.body.appendChild(tag);
+    }
+    tag.textContent = t;
+  }
+  setInterval(function () { if (!tag) setTag("RealCars: waiting"); }, 500);
 
   function loadCar() {
     if (loading || model || !window.THREE || !THREE.GLTFLoader) return;
@@ -14,7 +21,7 @@
     new THREE.GLTFLoader().load(URL, function (g) {
       model = g.scene;
       model.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-    }, undefined, function () { tag.textContent = "RealCars: model load FAIL"; });
+    }, undefined, function () { setTag("RealCars: model load FAIL"); });
   }
 
   function isAncestor(a, b) {
@@ -58,7 +65,7 @@
       frame++;
       if (frame % 60 === 0) {
         findCars();
-        tag.textContent = "RealCars: model " + (model ? "OK" : "loading") + ", cars " + pairs.length;
+        setTag("RealCars: model " + (model ? "OK" : "loading") + ", cars " + pairs.length);
       }
       var q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
       pairs.forEach(function (p) {
