@@ -1,9 +1,9 @@
-// Real 3D cars - v8
+// Real 3D cars - v9
 (function () {
   var URL = "https://cdn.jsdelivr.net/gh/mrdoob/three.js@r128/examples/models/gltf/ferrari.glb";
   var scenes = [], model = null, loading = false, frame = 0;
   var pairs = [], tag = null, err = "", dracoReady = false, dracoTried = false;
-  var modelSize = null, modelMinY = 0;
+  var modelSize = null, modelMinY = 0, info = "";
 
   function setTag(t) {
     if (!tag) {
@@ -47,6 +47,7 @@
     loader.load(URL, function (g) {
       model = g.scene;
       model.traverse(function (o) {
+        o.frustumCulled = false;
         if (o.isMesh) {
           o.castShadow = true; o.receiveShadow = true;
           if (o.material) { o.material.metalness = 0.1; o.material.roughness = 0.5; }
@@ -89,7 +90,8 @@
       var hi = Math.max(s.x, s.z), lo = Math.min(s.x, s.z);
       if (hi < 3 || hi > 7 || lo < 1.2 || lo > 3.2) return;
       if (s.y < 0.7 || s.y > 2.3 || box.min.y < -0.6 || box.min.y > 1.2) return;
-      cands.push({ o: o, meshes: meshes, hi: hi, minY: box.min.y });
+      cands.push({ o: o, meshes: meshes, hi: hi, minY: box.min.y,
+        desc: meshes + "m " + s.x.toFixed(1) + "x" + s.y.toFixed(1) + "x" + s.z.toFixed(1) });
     });
     cands.sort(function (a, b) { return b.meshes - a.meshes; });
     cands.forEach(function (c) {
@@ -97,12 +99,13 @@
       if (dup) return;
       var clone = model.clone(true);
       clone.userData.real = true;
-      clone.traverse(function (x) { x.userData.real = true; });
+      clone.traverse(function (x) { x.userData.real = true; x.frustumCulled = false; });
       var modelHi = Math.max(modelSize.x, modelSize.z);
       var sc = c.hi / modelHi;
       clone.scale.set(sc, sc, sc);
       scene.add(clone);
       pairs.push({ target: c.o, clone: clone, yOff: c.minY - modelMinY * sc });
+      info = c.desc;
     });
   }
 
@@ -113,9 +116,7 @@
     var b = biggestScene();
     if (frame % 60 === 0) {
       findCars(b.scene);
-      setTag("RealCars: model " + (modelSize ?
-        modelSize.x.toFixed(1) + "x" + modelSize.y.toFixed(1) + "x" + modelSize.z.toFixed(1) : "loading") +
-        ", cars " + pairs.length + " " + err);
+      setTag("RealCars v9: cars " + pairs.length + " last " + info + " " + err);
     }
     var q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
     pairs.forEach(function (p) {
@@ -123,7 +124,7 @@
       p.clone.position.y = p.yOff;
       p.target.getWorldQuaternion(p.clone.quaternion);
       p.clone.quaternion.multiply(q);
-      p.target.visible = false;
+      p.target.traverse(function (x) { if (x.isMesh) x.visible = false; });
     });
   }
   hook();
