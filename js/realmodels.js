@@ -1,14 +1,18 @@
-// Real 3D cars - v5
+// Real 3D cars - v6
 (function () {
-  var URL = "https://raw.githubusercontent.com/mrdoob/three.js/r128/examples/models/gltf/ferrari.glb";
-  var scenes = [], model = null, loading = false, frame = 0;
+  var URLS = [
+    "https://threejs.org/examples/models/gltf/ferrari.glb",
+    "https://cdn.jsdelivr.net/gh/mrdoob/three.js@r128/examples/models/gltf/ferrari.glb",
+    "https://raw.githubusercontent.com/mrdoob/three.js/r128/examples/models/gltf/ferrari.glb"
+  ];
+  var scenes = [], model = null, loading = false, frame = 0, urlIdx = 0;
   var pairs = [], tag = null, err = "";
 
   function setTag(t) {
     if (!tag) {
       if (!document.body) return;
       tag = document.createElement("div");
-      tag.style.cssText = "position:fixed;top:8px;left:50%;transform:translateX(-50%);background:#000a;color:#0f0;padding:4px 10px;z-index:9999;font:12px monospace;border-radius:8px";
+      tag.style.cssText = "position:fixed;top:8px;left:50%;transform:translateX(-50%);background:#000a;color:#0f0;padding:4px 10px;z-index:9999;font:12px monospace;border-radius:8px;max-width:95vw";
       document.body.appendChild(tag);
     }
     tag.textContent = t;
@@ -25,12 +29,15 @@
   }
 
   function loadCar() {
-    if (loading || model || !THREE.GLTFLoader) return;
+    if (loading || model || !THREE.GLTFLoader || urlIdx >= URLS.length) return;
     loading = true;
-    new THREE.GLTFLoader().load(URL, function (g) {
+    new THREE.GLTFLoader().load(URLS[urlIdx], function (g) {
       model = g.scene;
       model.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-    }, undefined, function () { err = "model FAIL"; });
+    }, undefined, function (e) {
+      err = "FAIL" + urlIdx + ": " + ((e && e.message) || e || "?");
+      urlIdx++; loading = false;
+    });
   }
 
   function biggestScene() {
@@ -82,8 +89,7 @@
     var b = biggestScene();
     if (frame % 60 === 0) {
       findCars(b.scene);
-      setTag("RealCars: scenes " + scenes.length + ", meshes " + b.meshes +
-        ", loader " + (THREE.GLTFLoader ? "OK" : "NO") +
+      setTag("RealCars r" + THREE.REVISION + ": meshes " + b.meshes +
         ", model " + (model ? "OK" : "loading") + ", cars " + pairs.length + " " + err);
     }
     var q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
