@@ -1,61 +1,73 @@
-// Real 3D car - v2
+// Real 3D cars - v3
 (function () {
   var URL = "https://raw.githubusercontent.com/mrdoob/three.js/r128/examples/models/gltf/ferrari.glb";
-  var myScene = null, myCam = null, realCar = null, target = null, loading = false, frame = 0;
-
-  function isPink(mat) {
-    if (!mat) return false;
-    if (Array.isArray(mat)) return mat.some(isPink);
-    if (!mat.color) return false;
-    var hsl = {};
-    mat.color.getHSL(hsl);
-    return hsl.h > 0.82 && hsl.h < 0.99 && hsl.s > 0.45 && hsl.l > 0.25 && hsl.l < 0.75;
-  }
-
-  function findTarget() {
-    var best = null, bestDist = 999;
-    myScene.children.forEach(function (child) {
-      if (child === realCar) return;
-      var pink = false;
-      child.traverse(function (o) { if (o.isMesh && isPink(o.material)) pink = true; });
-      if (!pink) return;
-      var box = new THREE.Box3().setFromObject(child);
-      var size = new THREE.Vector3();
-      box.getSize(size);
-      if (size.x < 1 || size.x > 4 || size.z < 2 || size.z > 7 || size.y > 3) return;
-      var d = myCam ? child.position.distanceTo(myCam.position) : 0;
-      if (d < bestDist) { bestDist = d; best = child; }
-    });
-    if (best && bestDist < 30) target = best;
-  }
+  var myScene = null, model = null, loading = false, frame = 0;
+  var pairs = [];
+  var tag = document.createElement("div");
+  tag.style.cssText = "position:fixed;top:8px;left:50%;transform:translateX(-50%);background:#000a;color:#0f0;padding:4px 10px;z-index:9999;font:12px monospace;border-radius:8px";
+  tag.textContent = "RealCars: waiting";
+  document.body.appendChild(tag);
 
   function loadCar() {
-    if (loading || realCar || !window.THREE || !THREE.GLTFLoader) return;
+    if (loading || model || !window.THREE || !THREE.GLTFLoader) return;
     loading = true;
-    new THREE.GLTFLoader().load(URL, function (gltf) {
-      realCar = gltf.scene;
-      realCar.traverse(function (o) {
-        if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
-      });
-      if (myScene) myScene.add(realCar);
+    new THREE.GLTFLoader().load(URL, function (g) {
+      model = g.scene;
+      model.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    }, undefined, function () { tag.textContent = "RealCars: model load FAIL"; });
+  }
+
+  function isAncestor(a, b) {
+    while (b) { if (b === a) return true; b = b.parent; }
+    return false;
+  }
+
+  function findCars() {
+    if (!model || !myScene) return;
+    var cands = [];
+    myScene.traverse(function (o) {
+      if (o === myScene || o.userData.real) return;
+      var meshes = 0;
+      o.traverse(function (c) { if (c.isMesh) meshes++; });
+      if (meshes < 4 || meshes > 40) return;
+      var box = new THREE.Box3().setFromObject(o);
+      var s = new THREE.Vector3(); box.getSize(s);
+      var hi = Math.max(s.x, s.z), lo = Math.min(s.x, s.z);
+      if (hi < 3 || hi > 7 || lo < 1.2 || lo > 3.2) return;
+      if (s.y < 0.7 || s.y > 2.3 || box.min.y < -0.6 || box.min.y > 1.2) return;
+      cands.push({ o: o, meshes: meshes });
+    });
+    cands.sort(function (a, b) { return b.meshes - a.meshes; });
+    cands.forEach(function (c) {
+      var dup = pairs.some(function (p) { return isAncestor(p.target, c.o) || isAncestor(c.o, p.target); });
+      if (dup) return;
+      var clone = model.clone(true);
+      clone.userData.real = true;
+      clone.traverse(function (x) { x.userData.real = true; });
+      myScene.add(clone);
+      pairs.push({ target: c.o, clone: clone });
     });
   }
 
   function hook() {
     if (!window.THREE || !THREE.WebGLRenderer) { setTimeout(hook, 300); return; }
-    var oldRender = THREE.WebGLRenderer.prototype.render;
+    var old = THREE.WebGLRenderer.prototype.render;
     THREE.WebGLRenderer.prototype.render = function (scene, camera) {
-      myScene = scene; myCam = camera;
+      myScene = scene;
       loadCar();
-      if (realCar && realCar.parent !== scene) scene.add(realCar);
       frame++;
-      if (!target && frame % 30 === 0) findTarget();
-      if (realCar && target) {
-        realCar.position.copy(target.position);
-        realCar.rotation.y = target.rotation.y + Math.PI;
-        target.visible = false;
+      if (frame % 60 === 0) {
+        findCars();
+        tag.textContent = "RealCars: model " + (model ? "OK" : "loading") + ", cars " + pairs.length;
       }
-      return oldRender.call(this, scene, camera);
+      var q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
+      pairs.forEach(function (p) {
+        p.target.getWorldPosition(p.clone.position);
+        p.target.getWorldQuaternion(p.clone.quaternion);
+        p.clone.quaternion.multiply(q);
+        p.target.visible = false;
+      });
+      return old.call(this, scene, camera);
     };
   }
   hook();
