@@ -1,24 +1,13 @@
-// Real 3D cars - v14
+// Real 3D cars - v15
 (function () {
   var URL = "https://cdn.jsdelivr.net/gh/mrdoob/three.js@r128/examples/models/gltf/ferrari.glb";
-  var scenes = [], model = null, loading = false, frame = 0, renders = 0, busy = false;
-  var pairs = [], tag = null, err = "", dracoReady = false, dracoTried = false;
-  var modelSize = null, modelMinY = 0, info = "";
-
-  function setTag(t) {
-    if (!tag) {
-      if (!document.body) return;
-      tag = document.createElement("div");
-      tag.style.cssText = "position:fixed;top:8px;left:50%;transform:translateX(-50%);background:#000a;color:#0f0;padding:4px 10px;z-index:9999;font:12px monospace;border-radius:8px;max-width:95vw";
-      document.body.appendChild(tag);
-    }
-    tag.textContent = t;
-  }
+  var scenes = [], model = null, loading = false, frame = 0, busy = false;
+  var pairs = [], err = "", dracoReady = false, dracoTried = false;
+  var modelSize = null, modelMinY = 0;
 
   function syncPairs() {
     if (busy || !pairs.length) return;
     busy = true;
-    renders++;
     var q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
     pairs.forEach(function (p) {
       p.target.getWorldPosition(p.clone.position);
@@ -52,7 +41,6 @@
     var s = document.createElement("script");
     s.src = "https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js";
     s.onload = function () { dracoReady = true; };
-    s.onerror = function () { err = "draco script FAIL"; };
     document.head.appendChild(s);
   }
 
@@ -81,10 +69,7 @@
       var box = new THREE.Box3().setFromObject(model);
       modelSize = new THREE.Vector3(); box.getSize(modelSize);
       modelMinY = box.min.y;
-    }, undefined, function (e) {
-      err = "FAIL: " + ((e && e.message) || e || "?");
-      loading = false;
-    });
+    }, undefined, function () { loading = false; });
   }
 
   function biggestScene() {
@@ -94,7 +79,7 @@
       s.traverse(function (o) { if (o.isMesh) n++; });
       if (n > bestN) { bestN = n; best = s; }
     });
-    return { scene: best, meshes: bestN };
+    return best;
   }
 
   function isAncestor(a, b) {
@@ -104,7 +89,7 @@
 
   function findCars(scene) {
     if (!model || !scene || !modelSize) return;
-    var cands = [], seen = {};
+    var cands = [];
     scene.traverse(function (o) {
       if (o === scene || o.userData.real) return;
       var meshes = 0;
@@ -116,11 +101,8 @@
       if (hi < 2.6 || hi > 6 || lo < 1.2 || lo > 2.6) return;
       if (hi / lo < 1.45) return;
       if (s.y < 0.7 || s.y > 2.1 || box.min.y < -0.6 || box.min.y > 1.2) return;
-      var desc = meshes + "m " + s.x.toFixed(1) + "x" + s.y.toFixed(1) + "x" + s.z.toFixed(1);
-      if (!seen[desc]) { seen[desc] = 1; }
-      cands.push({ o: o, meshes: meshes, hi: hi, minY: box.min.y, desc: desc });
+      cands.push({ o: o, meshes: meshes, hi: hi, minY: box.min.y });
     });
-    info = Object.keys(seen).slice(0, 4).join(" | ");
     cands.sort(function (a, b) { return b.meshes - a.meshes; });
     cands.forEach(function (c) {
       var dup = pairs.some(function (p) { return isAncestor(p.target, c.o) || isAncestor(c.o, p.target); });
@@ -128,13 +110,6 @@
       var clone = model.clone(true);
       clone.userData.real = true;
       clone.traverse(function (x) { x.userData.real = true; x.frustumCulled = false; });
-      var cube = new THREE.Mesh(
-        new THREE.BoxGeometry(1, 3, 1),
-        new THREE.MeshBasicMaterial({ color: 0xff0000 })
-      );
-      cube.position.y = 3;
-      cube.userData.real = true;
-      clone.add(cube);
       var modelHi = Math.max(modelSize.x, modelSize.z);
       var sc = c.hi / modelHi;
       clone.scale.set(sc, sc, sc);
@@ -147,15 +122,7 @@
     requestAnimationFrame(loop);
     frame++;
     loadCar();
-    var b = biggestScene();
-    if (frame % 60 === 0) {
-      findCars(b.scene);
-      var pos = pairs.length ?
-        pairs[0].clone.position.x.toFixed(0) + "," +
-        pairs[0].clone.position.y.toFixed(1) + "," +
-        pairs[0].clone.position.z.toFixed(0) : "-";
-      setTag("v14 cars " + pairs.length + " " + info + " pos " + pos + " r" + renders + " " + err);
-    }
+    if (frame % 60 === 0) findCars(biggestScene());
   }
   hook();
 })();
