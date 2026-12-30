@@ -1,4 +1,4 @@
-// Real 3D cars - v17
+// Real 3D cars - v18
 (function () {
   var URL = "https://cdn.jsdelivr.net/gh/mrdoob/three.js@r128/examples/models/gltf/ferrari.glb";
   var COLORS = [0xff2222, 0x2266ff, 0xffcc00, 0x22cc55, 0xffffff, 0x222222, 0xff7700, 0xff44aa, 0x8844ff, 0x00cccc];
@@ -98,6 +98,23 @@
     });
   }
 
+  function ghost(target) {
+    target.traverse(function (x) {
+      if (!x.isMesh || !x.material) return;
+      x.visible = true;
+      x.castShadow = false; x.receiveShadow = false;
+      var mats = Array.isArray(x.material) ? x.material : [x.material];
+      var cloned = mats.map(function (m) {
+        var c = m.clone();
+        c.transparent = true;
+        c.opacity = 0;
+        c.depthWrite = false;
+        return c;
+      });
+      x.material = Array.isArray(x.material) ? cloned : cloned[0];
+    });
+  }
+
   function findCars(scene) {
     if (!model || !scene || !modelSize || pairs.length >= 30) return;
     var cands = [];
@@ -128,7 +145,7 @@
       var sc = c.hi / modelHi;
       clone.scale.set(sc, sc, sc);
       scene.add(clone);
-      c.o.traverse(function (x) { if (x.isMesh) x.visible = false; });
+      ghost(c.o);
       pairs.push({ target: c.o, clone: clone, yOff: c.minY - modelMinY * sc });
     });
   }
