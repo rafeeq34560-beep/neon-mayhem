@@ -1,4 +1,4 @@
-// Real 3D cars - v9
+// Real 3D cars - v10
 (function () {
   var URL = "https://cdn.jsdelivr.net/gh/mrdoob/three.js@r128/examples/models/gltf/ferrari.glb";
   var scenes = [], model = null, loading = false, frame = 0;
@@ -15,6 +15,18 @@
     tag.textContent = t;
   }
 
+  function syncPairs() {
+    var q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
+    pairs.forEach(function (p) {
+      p.target.getWorldPosition(p.clone.position);
+      p.clone.position.y = p.yOff;
+      p.target.getWorldQuaternion(p.clone.quaternion);
+      p.clone.quaternion.multiply(q);
+      p.clone.visible = true;
+      p.target.traverse(function (x) { if (x.isMesh) x.visible = false; });
+    });
+  }
+
   function hook() {
     if (!window.THREE || !THREE.Scene) { setTimeout(hook, 300); return; }
     var oldAdd = THREE.Scene.prototype.add;
@@ -22,6 +34,13 @@
       if (scenes.indexOf(this) < 0) scenes.push(this);
       return oldAdd.apply(this, arguments);
     };
+    if (THREE.WebGLRenderer) {
+      var oldRender = THREE.WebGLRenderer.prototype.render;
+      THREE.WebGLRenderer.prototype.render = function () {
+        syncPairs();
+        return oldRender.apply(this, arguments);
+      };
+    }
     loop();
   }
 
@@ -50,7 +69,11 @@
         o.frustumCulled = false;
         if (o.isMesh) {
           o.castShadow = true; o.receiveShadow = true;
-          if (o.material) { o.material.metalness = 0.1; o.material.roughness = 0.5; }
+          if (o.material) {
+            o.material = o.material.clone();
+            o.material.metalness = 0.1; o.material.roughness = 0.5;
+            if (o.material.emissive) o.material.emissive.setHex(0x441111);
+          }
         }
       });
       var box = new THREE.Box3().setFromObject(model);
@@ -116,16 +139,8 @@
     var b = biggestScene();
     if (frame % 60 === 0) {
       findCars(b.scene);
-      setTag("RealCars v9: cars " + pairs.length + " last " + info + " " + err);
+      setTag("RealCars v10: cars " + pairs.length + " last " + info + " " + err);
     }
-    var q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
-    pairs.forEach(function (p) {
-      p.target.getWorldPosition(p.clone.position);
-      p.clone.position.y = p.yOff;
-      p.target.getWorldQuaternion(p.clone.quaternion);
-      p.clone.quaternion.multiply(q);
-      p.target.traverse(function (x) { if (x.isMesh) x.visible = false; });
-    });
   }
   hook();
 })();
