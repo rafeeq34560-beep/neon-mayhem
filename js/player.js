@@ -1187,7 +1187,7 @@ function updateOnFoot(dt) {
   // desktop whose browser reports touch (most precision touchpads do) the
   // layer enables and a held W read as a pinned stick.
   var run = ((GAME.key('ShiftLeft') || GAME.key('ShiftRight')) || T.run) && !aiming;
-  var target = mag * (aiming ? 2.0 : run ? 8 : 4.2);   // the 2.8 walk read as slow motion, and sprint keeps its lead over it
+  var target = mag * (aiming ? 2.0 : run ? 11 : 4.2);   // the 2.8 walk read as slow motion, and sprint keeps its lead over it
   P.moveSpeed = U.damp(P.moveSpeed, target, 8, dt);
 
   if (mag > 0.05) {
