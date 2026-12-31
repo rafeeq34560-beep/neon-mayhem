@@ -67,6 +67,7 @@
     moon.position.set(500, 400, -150);
     scene.add(moon);
     var warm = new THREE.AmbientLight(0xffffff, 0.45);
+    scene.add(new THREE.AmbientLight(0xffffff, 1.3));
     scene.add(warm);
     // headlights: one spot that follows whatever the player is driving, lit
     // only after dark. A single light keeps this cheap on mobile.
