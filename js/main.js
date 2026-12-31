@@ -66,7 +66,7 @@
     var moon = new THREE.DirectionalLight(0xfff2d8, 1.6);
     moon.position.set(500, 400, -150);
     scene.add(moon);
-    var warm = new THREE.AmbientLight(0xffffff, 0.4
+    var warm = new THREE.AmbientLight(0xffffff, 0.4);
     scene.add(warm);
     scene.add(new THREE.AmbientLight(0xffffff, 0.65));
     // headlights: one spot that follows whatever the player is driving, lit
