@@ -51,7 +51,8 @@
     GAME.renderer = renderer;
 
     var scene = new THREE.Scene();
-    scene.fog = new THREE.Fog(0x2a1440, 110, GAME.isTouch ? 320 : 430);
+    scene.background = new THREE.Color(0x87ceeb);
+    scene.fog = new THREE.Fog(0x87ceeb, 110, GAME.isTouch ? 320 : 430);
     GAME.scene = scene;
 
     // the near plane here is only a placeholder: the render loop drives it
@@ -61,12 +62,11 @@
     camera.position.set(340, 6, 30);
     GAME.cameraObj = camera;
 
-    var hemi = new THREE.HemisphereLight(0x4a3a7a, 0x1a1024, 0.85);
-    scene.add(hemi);
-    var moon = new THREE.DirectionalLight(0x8a94ff, 0.55);
+    var hemi = new THREE.HemisphereLight(0xbfe3ff, 0x8a9a6a, 1.15);
+    var moon = new THREE.DirectionalLight(0xfff2d8, 1.6);
     moon.position.set(500, 400, -150);
     scene.add(moon);
-    var warm = new THREE.AmbientLight(0x40203a, 0.7);
+    var warm = new THREE.AmbientLight(0xffffff, 0.45);
     scene.add(warm);
     // headlights: one spot that follows whatever the player is driving, lit
     // only after dark. A single light keeps this cheap on mobile.
